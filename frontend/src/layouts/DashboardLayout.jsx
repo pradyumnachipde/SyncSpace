@@ -36,7 +36,7 @@ export default function DashboardLayout() {
       <aside className="sidebar">
         <div className="brand">
           <FiLayers size={22} />
-          <span>SyncTrack</span>
+          <span>SyncSpace</span>
         </div>
 
         <nav className="nav-links">

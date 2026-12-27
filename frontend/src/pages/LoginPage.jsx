@@ -27,7 +27,7 @@ export default function LoginPage() {
     <div className="auth-page">
       <div className="auth-card">
         <h1>Welcome back</h1>
-        <p className="subtitle">Sign in to your SyncTrack workspace</p>
+        <p className="subtitle">Sign in to your SyncSpace workspace</p>
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">

@@ -227,7 +227,7 @@ class TaskViewSet(viewsets.ModelViewSet):
     def export_csv(self, request):
         queryset = self.filter_queryset(self.get_queryset())
         response = HttpResponse(content_type="text/csv")
-        response["Content-Disposition"] = 'attachment; filename="synctrack-issues.csv"'
+        response["Content-Disposition"] = 'attachment; filename="SyncSpace-issues.csv"'
 
         writer = csv.writer(response)
         writer.writerow([
