@@ -150,3 +150,37 @@ class ActivityLog(models.Model):
 
     def __str__(self):
         return self.action_text
+
+
+class Subtask(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="subtasks")
+    title = models.CharField(max_length=200)
+    is_completed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.title} ({'done' if self.is_completed else 'todo'})"
+
+
+class TeamMessage(models.Model):
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="messages")
+    sender = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="team_messages"
+    )
+    body = models.TextField(blank=True, default="")
+    attachment = models.FileField(
+        upload_to="chat_attachments/", null=True, blank=True
+    )
+    mentioned_users = models.ManyToManyField(
+        User, blank=True, related_name="mentioned_in_messages"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.sender.username} in {self.team.name}: {self.body[:30]}"

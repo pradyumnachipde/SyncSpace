@@ -16,6 +16,10 @@ router.register(r"teams", TeamViewSet, basename="team")
 router.register(r"projects", ProjectViewSet, basename="project")
 router.register(r"tasks", TaskViewSet, basename="task")
 router.register(r"comments", CommentViewSet, basename="comment")
+from .views import SubtaskViewSet, TeamMessageViewSet
+
+router.register(r"subtasks", SubtaskViewSet, basename="subtask")
+router.register(r"messages", TeamMessageViewSet, basename="message")
 
 urlpatterns = [
     path("auth/register/", RegisterView.as_view(), name="auth-register"),

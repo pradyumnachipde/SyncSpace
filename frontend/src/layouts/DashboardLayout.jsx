@@ -1,5 +1,12 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { FiGrid, FiUsers, FiFolder, FiLogOut, FiLayers } from "react-icons/fi";
+import {
+  FiGrid,
+  FiUsers,
+  FiFolder,
+  FiLogOut,
+  FiLayers,
+  FiMessageSquare,
+} from "react-icons/fi";
 import { useAuth } from "../context/useAuth";
 
 export default function DashboardLayout() {
@@ -20,14 +27,27 @@ export default function DashboardLayout() {
         </div>
 
         <nav className="nav-links">
-          <NavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) => (isActive ? "active" : "")}
+          >
             <FiGrid /> Dashboard
           </NavLink>
-          <NavLink to="/teams" className={({ isActive }) => (isActive ? "active" : "")}>
+          <NavLink
+            to="/teams"
+            className={({ isActive }) => (isActive ? "active" : "")}
+          >
             <FiUsers /> Teams
           </NavLink>
-          <NavLink to="/projects" className={({ isActive }) => (isActive ? "active" : "")}>
+          <NavLink
+            to="/projects"
+            className={({ isActive }) => (isActive ? "active" : "")}
+          >
             <FiFolder /> Projects
+          </NavLink>
+          <NavLink to="/chat">
+            <FiMessageSquare /> Team Chat
           </NavLink>
         </nav>
 

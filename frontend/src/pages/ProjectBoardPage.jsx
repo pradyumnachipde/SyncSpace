@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { FiPlus, FiArrowLeft, FiX, FiTrash2, FiMessageSquare } from "react-icons/fi";
+import {
+  FiPlus,
+  FiArrowLeft,
+  FiX,
+  FiTrash2,
+  FiMessageSquare,
+  FiDownload,
+} from "react-icons/fi";
 import api from "../api/axios";
 
 const COLUMNS = [
@@ -32,6 +39,7 @@ export default function ProjectBoardPage() {
 
   const [activeTask, setActiveTask] = useState(null);
   const [commentBody, setCommentBody] = useState("");
+  const [subtaskTitle, setSubtaskTitle] = useState("");
   const [draggedTaskId, setDraggedTaskId] = useState(null);
 
   const fetchTasks = useCallback(async () => {
@@ -155,6 +163,71 @@ export default function ProjectBoardPage() {
     }
   };
 
+  const handleExportCsv = async () => {
+    try {
+      const params = { project: projectId };
+      if (filters.search) params.search = filters.search;
+      if (filters.priority) params.priority = filters.priority;
+      if (filters.type) params.type = filters.type;
+      const response = await api.get("/tasks/export-csv/", {
+        params,
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `${project?.name || "synctrack"}-issues.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success("CSV exported");
+    } catch {
+      toast.error("Failed to export CSV");
+    }
+  };
+
+  const handleAddSubtask = async (e) => {
+    e.preventDefault();
+    if (!subtaskTitle.trim() || !activeTask) return;
+    try {
+      await api.post("/subtasks/", {
+        task: activeTask.id,
+        title: subtaskTitle.trim(),
+      });
+      setSubtaskTitle("");
+      const { data } = await api.get(`/tasks/${activeTask.id}/`);
+      setActiveTask(data);
+      fetchTasks();
+    } catch {
+      toast.error("Could not add subtask");
+    }
+  };
+
+  const handleToggleSubtask = async (subtask) => {
+    try {
+      await api.patch(`/subtasks/${subtask.id}/`, {
+        is_completed: !subtask.is_completed,
+      });
+      const { data } = await api.get(`/tasks/${activeTask.id}/`);
+      setActiveTask(data);
+      fetchTasks();
+    } catch {
+      toast.error("Could not update subtask");
+    }
+  };
+
+  const handleDeleteSubtask = async (subtaskId) => {
+    try {
+      await api.delete(`/subtasks/${subtaskId}/`);
+      const { data } = await api.get(`/tasks/${activeTask.id}/`);
+      setActiveTask(data);
+      fetchTasks();
+    } catch {
+      toast.error("Could not delete subtask");
+    }
+  };
+
   const handleDrop = async (targetStatus) => {
     if (!draggedTaskId) return;
     const task = tasks.find((t) => t.id === draggedTaskId);
@@ -185,9 +258,14 @@ export default function ProjectBoardPage() {
           <h1>{project?.name}</h1>
           <p>{project?.team_name} · Drag cards across columns to update status</p>
         </div>
-        <button className="btn-primary" onClick={() => setShowCreate(true)}>
-          <FiPlus /> New Issue
-        </button>
+        <div className="header-actions">
+          <button className="btn-secondary" onClick={handleExportCsv}>
+            <FiDownload /> Export CSV
+          </button>
+          <button className="btn-primary" onClick={() => setShowCreate(true)}>
+            <FiPlus /> New Issue
+          </button>
+        </div>
       </div>
 
       <div className="filter-bar">
@@ -245,6 +323,21 @@ export default function ProjectBoardPage() {
                     <span className={`badge badge-${task.priority.toLowerCase()}`}>{task.priority}</span>
                   </div>
                   <div className="task-card-title">{task.title}</div>
+                  {task.subtasks_total > 0 && (
+                    <div className="subtask-progress">
+                      <div className="subtask-bar">
+                        <div
+                          className="subtask-bar-fill"
+                          style={{
+                            width: `${Math.round((task.subtasks_done / task.subtasks_total) * 100)}%`,
+                          }}
+                        />
+                      </div>
+                      <span className="subtask-count">
+                        {task.subtasks_done}/{task.subtasks_total}
+                      </span>
+                    </div>
+                  )}
                   <div className="task-card-footer">
                     <span>{task.assignee_detail?.username || "Unassigned"}</span>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
@@ -389,6 +482,51 @@ export default function ProjectBoardPage() {
                 <FiTrash2 /> Delete Issue
               </button>
             </div>
+
+            <hr className="divider" />
+
+            <h3 style={{ marginBottom: "0.6rem" }}>
+              Subtasks ({activeTask.subtasks_done || 0}/{activeTask.subtasks_total || 0})
+            </h3>
+            <div className="subtask-list" style={{ marginBottom: "0.75rem" }}>
+              {activeTask.subtasks?.length ? (
+                activeTask.subtasks.map((st) => (
+                  <div key={st.id} className="subtask-item">
+                    <label className="subtask-label">
+                      <input
+                        type="checkbox"
+                        checked={st.is_completed}
+                        onChange={() => handleToggleSubtask(st)}
+                        style={{ width: "auto" }}
+                      />
+                      <span className={st.is_completed ? "subtask-done" : ""}>
+                        {st.title}
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() => handleDeleteSubtask(st.id)}
+                      title="Delete subtask"
+                    >
+                      <FiTrash2 size={14} />
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>No subtasks yet.</p>
+              )}
+            </div>
+
+            <form onSubmit={handleAddSubtask} style={{ display: "flex", gap: "0.5rem" }}>
+              <input
+                type="text"
+                placeholder="Add a subtask..."
+                value={subtaskTitle}
+                onChange={(e) => setSubtaskTitle(e.target.value)}
+              />
+              <button type="submit" className="btn-secondary">Add</button>
+            </form>
 
             <hr className="divider" />
 

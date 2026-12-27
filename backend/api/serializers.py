@@ -1,6 +1,6 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
-from .models import Team, TeamMembership, Project, Task, Comment, ActivityLog
+from .models import Team, TeamMembership, Project, Task, Comment, ActivityLog, Subtask, TeamMessage
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -122,6 +122,11 @@ class ActivityLogSerializer(serializers.ModelSerializer):
         model = ActivityLog
         fields = ["id", "task", "actor", "action_text", "created_at"]
 
+class SubtaskSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Subtask
+        fields = ["id", "task", "title", "is_completed", "created_at"]
+        read_only_fields = ["id", "created_at"]
 
 class TaskSerializer(serializers.ModelSerializer):
     project_name = serializers.CharField(source="project.name", read_only=True)
@@ -129,6 +134,9 @@ class TaskSerializer(serializers.ModelSerializer):
     assignee_detail = UserSerializer(source="assignee", read_only=True)
     created_by = UserSerializer(read_only=True)
     comments_count = serializers.IntegerField(source="comments.count", read_only=True)
+    subtasks_total = serializers.SerializerMethodField()
+    subtasks_done = serializers.SerializerMethodField()
+    subtasks = SubtaskSerializer(many=True, read_only=True)
 
     class Meta:
         model = Task
@@ -149,6 +157,9 @@ class TaskSerializer(serializers.ModelSerializer):
             "comments_count",
             "created_at",
             "updated_at",
+            "subtasks_total",
+            "subtasks_done",
+            "subtasks",
         ]
         read_only_fields = ["created_by", "created_at", "updated_at"]
 
@@ -170,6 +181,16 @@ class TaskSerializer(serializers.ModelSerializer):
 
         return attrs
 
+    subtasks_total = serializers.SerializerMethodField()
+    subtasks_done = serializers.SerializerMethodField()
+    subtasks = SubtaskSerializer(many=True, read_only=True)
+
+    def get_subtasks_total(self, obj):
+        return getattr(obj, "subtasks_total", obj.subtasks.count())
+
+    def get_subtasks_done(self, obj):
+        return getattr(obj, "subtasks_done", obj.subtasks.filter(is_completed=True).count())
+
 
 class TaskDetailSerializer(TaskSerializer):
     comments = CommentSerializer(many=True, read_only=True)
@@ -177,3 +198,48 @@ class TaskDetailSerializer(TaskSerializer):
 
     class Meta(TaskSerializer.Meta):
         fields = TaskSerializer.Meta.fields + ["comments", "activity_logs"]
+
+    subtasks_total = serializers.SerializerMethodField()
+    subtasks_done = serializers.SerializerMethodField()
+    subtasks = SubtaskSerializer(many=True, read_only=True)
+
+    def get_subtasks_total(self, obj):
+        return getattr(obj, "subtasks_total", obj.subtasks.count())
+
+    def get_subtasks_done(self, obj):
+        return getattr(obj, "subtasks_done", obj.subtasks.filter(is_completed=True).count())
+
+
+
+class TeamMessageSerializer(serializers.ModelSerializer):
+    sender = UserSerializer(read_only=True)
+    mentioned_users = UserSerializer(many=True, read_only=True)
+    attachment_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TeamMessage
+        fields = [
+            "id",
+            "team",
+            "sender",
+            "body",
+            "attachment",
+            "attachment_name",
+            "mentioned_users",
+            "created_at",
+        ]
+        read_only_fields = ["id", "sender", "mentioned_users", "created_at"]
+
+    def get_attachment_name(self, obj) -> str | None:
+        if obj.attachment:
+            return obj.attachment.name.split("/")[-1]
+        return None
+
+    def validate(self, attrs):
+        body = (attrs.get("body") or "").strip()
+        attachment = attrs.get("attachment")
+        if not body and not attachment:
+            raise serializers.ValidationError("Message must contain text or an          attachment.")
+        return attrs
+
+

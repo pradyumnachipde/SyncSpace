@@ -2,6 +2,16 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { FiArrowRight } from "react-icons/fi";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Cell,
+} from "recharts";
 import api from "../api/axios";
 import { useAuth } from "../context/useAuth";
 
@@ -11,14 +21,35 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     api
       .get("/dashboard/")
-      .then(({ data }) => setStats(data))
+      .then(({ data }) => {
+        if (!cancelled) setStats(data);
+      })
       .catch(() => toast.error("Failed to load dashboard stats"))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (loading) return <p>Loading dashboard...</p>;
+
+  const statusData = [
+    { name: "Todo", count: stats?.by_status?.TODO ?? 0, color: "#0038a8" },
+    { name: "In Progress", count: stats?.by_status?.IN_PROGRESS ?? 0, color: "#e61c67" },
+    { name: "In Review", count: stats?.by_status?.IN_REVIEW ?? 0, color: "#ffec00" },
+    { name: "Done", count: stats?.by_status?.DONE ?? 0, color: "#15803d" },
+  ];
+
+  const priorityData = [
+    { name: "High", count: stats?.by_priority?.HIGH ?? 0, color: "#e61c67" },
+    { name: "Medium", count: stats?.by_priority?.MEDIUM ?? 0, color: "#ffec00" },
+    { name: "Low", count: stats?.by_priority?.LOW ?? 0, color: "#0038a8" },
+  ];
 
   return (
     <div>
@@ -28,6 +59,7 @@ export default function DashboardPage() {
           <p>Overview of your teams, projects, and active issues</p>
         </div>
         <div className="header-actions">
+          <Link to="/chat" className="btn-secondary">Team Chat</Link>
           <Link to="/teams" className="btn-secondary">Manage Teams</Link>
           <Link to="/projects" className="btn-primary">
             View Projects <FiArrowRight />
@@ -57,19 +89,51 @@ export default function DashboardPage() {
       <div className="card-grid" style={{ gridTemplateColumns: "1fr 1fr", marginBottom: "1.5rem" }}>
         <div className="card">
           <h3>Issues by Status</h3>
-          <div className="card-meta" style={{ flexDirection: "column", gap: "0.4rem" }}>
-            <div>Todo: <strong>{stats?.by_status?.TODO ?? 0}</strong></div>
-            <div>In Progress: <strong>{stats?.by_status?.IN_PROGRESS ?? 0}</strong></div>
-            <div>In Review: <strong>{stats?.by_status?.IN_REVIEW ?? 0}</strong></div>
-            <div>Done: <strong>{stats?.by_status?.DONE ?? 0}</strong></div>
+          <div style={{ width: "100%", height: 240 }}>
+            <ResponsiveContainer>
+              <BarChart data={statusData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#d8c3a3" />
+                <XAxis dataKey="name" tick={{ fill: "#0f172a", fontSize: 12 }} />
+                <YAxis allowDecimals={false} tick={{ fill: "#0f172a", fontSize: 12 }} />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: 0,
+                    border: "1.5px solid #0038a8",
+                    background: "#ffffff",
+                  }}
+                />
+                <Bar dataKey="count" radius={[0, 0, 0, 0]}>
+                  {statusData.map((entry) => (
+                    <Cell key={entry.name} fill={entry.color} stroke="#0038a8" strokeWidth={1} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
         <div className="card">
-          <h3>Issues by Type & Priority</h3>
-          <div className="card-meta" style={{ flexDirection: "column", gap: "0.4rem" }}>
-            <div>Bugs: <strong>{stats?.by_type?.BUG ?? 0}</strong> | Features: <strong>{stats?.by_type?.FEATURE ?? 0}</strong> | Tasks: <strong>{stats?.by_type?.TASK ?? 0}</strong></div>
-            <div>High: <strong>{stats?.by_priority?.HIGH ?? 0}</strong> | Medium: <strong>{stats?.by_priority?.MEDIUM ?? 0}</strong> | Low: <strong>{stats?.by_priority?.LOW ?? 0}</strong></div>
+          <h3>Issues by Priority</h3>
+          <div style={{ width: "100%", height: 240 }}>
+            <ResponsiveContainer>
+              <BarChart data={priorityData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#d8c3a3" />
+                <XAxis dataKey="name" tick={{ fill: "#0f172a", fontSize: 12 }} />
+                <YAxis allowDecimals={false} tick={{ fill: "#0f172a", fontSize: 12 }} />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: 0,
+                    border: "1.5px solid #0038a8",
+                    background: "#ffffff",
+                  }}
+                />
+                <Bar dataKey="count" radius={[0, 0, 0, 0]}>
+                  {priorityData.map((entry) => (
+                    <Cell key={entry.name} fill={entry.color} stroke="#0038a8" strokeWidth={1} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
       </div>

@@ -16,6 +16,14 @@ from .serializers import (
     CommentSerializer,
     ActivityLogSerializer,
 )
+import csv
+import re
+from django.db.models import Count, Q
+from django.http import HttpResponse
+from rest_framework.decorators import action
+from .models import Subtask, TeamMessage
+from .serializers import SubtaskSerializer, TeamMessageSerializer
+from django.contrib.auth.models import User
 
 
 class RegisterView(generics.CreateAPIView):
@@ -192,7 +200,13 @@ class TaskViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return (
             Task.objects.filter(project__team__memberships__user=self.request.user)
-            .select_related("project", "assignee", "created_by")
+            .select_related("project", "assignee")
+            .annotate(
+                subtasks_total=Count("subtasks", distinct=True),
+                subtasks_done=Count(
+                    "subtasks", filter=Q(subtasks__is_completed=True), distinct=True
+                ),
+            )
             .distinct()
         )
 
@@ -209,6 +223,32 @@ class TaskViewSet(viewsets.ModelViewSet):
         serializer.instance._actor = self.request.user
         serializer.save()
 
+    @action(detail=False, methods=["get"], url_path="export-csv")
+    def export_csv(self, request):
+        queryset = self.filter_queryset(self.get_queryset())
+        response = HttpResponse(content_type="text/csv")
+        response["Content-Disposition"] = 'attachment; filename="synctrack-issues.csv"'
+
+        writer = csv.writer(response)
+        writer.writerow([
+            "ID", "Project", "Title", "Type", "Priority",
+            "Status", "Assignee", "Due Date", "Subtasks Done", "Subtasks Total",
+        ])
+        for task in queryset:
+            writer.writerow([
+                task.id,
+                task.project.name,
+                task.title,
+                task.type,
+                task.priority,
+                task.status,
+                task.assignee.username if task.assignee else "Unassigned",
+                task.due_date or "",
+                getattr(task, "subtasks_done", 0),
+                getattr(task, "subtasks_total", 0),
+            ])
+        return response
+
 
 class CommentViewSet(viewsets.ModelViewSet):
     serializer_class = CommentSerializer
@@ -222,3 +262,41 @@ class CommentViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)
+
+
+class SubtaskViewSet(viewsets.ModelViewSet):
+    serializer_class = SubtaskSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        qs = Subtask.objects.filter(
+            task__project__team__memberships__user=self.request.user
+        ).distinct()
+        task_id = self.request.query_params.get("task")
+        if task_id:
+            qs = qs.filter(task_id=task_id)
+        return qs
+
+
+class TeamMessageViewSet(viewsets.ModelViewSet):
+    serializer_class = TeamMessageSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        qs = TeamMessage.objects.filter(
+            team__memberships__user=self.request.user
+        ).select_related("sender", "team").prefetch_related("mentioned_users").distinct()
+        team_id = self.request.query_params.get("team")
+        if team_id:
+            qs = qs.filter(team_id=team_id)
+        return qs
+
+    def perform_create(self, serializer):
+        message = serializer.save(sender=self.request.user)
+        usernames = set(re.findall(r"@(\w+)", message.body))
+        if usernames:
+            members = User.objects.filter(
+                username__in=usernames,
+                team_memberships__team=message.team,
+            ).distinct()
+            message.mentioned_users.set(members)
