@@ -132,8 +132,12 @@ export default function ProjectBoardPage() {
         const { data } = await api.get(`/tasks/${taskId}/`);
         setActiveTask(data);
       }
-    } catch {
-      toast.error("Update failed");
+    } catch (err) {
+      const msg =
+        err.response?.data?.blocked_by?.[0] ||
+        err.response?.data?.detail ||
+        "Update failed";
+      toast.error(msg);
     }
   };
 
@@ -321,6 +325,9 @@ export default function ProjectBoardPage() {
                   <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
                     <span className={`badge badge-${task.type.toLowerCase()}`}>{task.type}</span>
                     <span className={`badge badge-${task.priority.toLowerCase()}`}>{task.priority}</span>
+                    {task.is_blocked && (
+                      <span className="badge badge-blocked">BLOCKED</span>
+                    )}
                   </div>
                   <div className="task-card-title">{task.title}</div>
                   {task.subtasks_total > 0 && (
@@ -482,6 +489,66 @@ export default function ProjectBoardPage() {
                 <FiTrash2 /> Delete Issue
               </button>
             </div>
+
+            <hr className="divider" />
+
+            <h3 style={{ marginBottom: "0.6rem" }}>Dependencies (Blocked By)</h3>
+            <div className="subtask-list" style={{ marginBottom: "0.75rem" }}>
+              {activeTask.blocked_by_details?.length ? (
+                activeTask.blocked_by_details.map((blocker) => (
+                  <div key={blocker.id} className="subtask-item">
+                    <span style={{ fontSize: "0.86rem" }}>
+                      <strong className={blocker.status === "DONE" ? "subtask-done" : ""}>
+                        {blocker.title}
+                      </strong>{" "}
+                      <span className="badge badge-task">{blocker.status}</span>
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() =>
+                        handleUpdateField(activeTask.id, {
+                          blocked_by: activeTask.blocked_by.filter((id) => id !== blocker.id),
+                        })
+                      }
+                      title="Remove dependency"
+                    >
+                      <FiX size={14} />
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+                  No blockers. This issue is ready to work on.
+                </p>
+              )}
+            </div>
+
+            <select
+              value=""
+              onChange={(e) => {
+                const blockerId = Number(e.target.value);
+                if (!blockerId) return;
+                const current = activeTask.blocked_by || [];
+                if (current.includes(blockerId)) return;
+                handleUpdateField(activeTask.id, {
+                  blocked_by: [...current, blockerId],
+                });
+              }}
+            >
+              <option value="">+ Add blocking issue...</option>
+              {tasks
+                .filter(
+                  (t) =>
+                    t.id !== activeTask.id &&
+                    !(activeTask.blocked_by || []).includes(t.id)
+                )
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title} ({t.status})
+                  </option>
+                ))}
+            </select>
 
             <hr className="divider" />
 

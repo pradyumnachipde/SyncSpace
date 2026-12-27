@@ -122,6 +122,11 @@ class ActivityLogSerializer(serializers.ModelSerializer):
         model = ActivityLog
         fields = ["id", "task", "actor", "action_text", "created_at"]
 
+class TaskBriefSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Task
+        fields = ["id", "title", "status"]
+
 class SubtaskSerializer(serializers.ModelSerializer):
     class Meta:
         model = Subtask
@@ -160,6 +165,9 @@ class TaskSerializer(serializers.ModelSerializer):
             "subtasks_total",
             "subtasks_done",
             "subtasks",
+            "blocked_by",
+            "blocked_by_details",
+            "is_blocked",
         ]
         read_only_fields = ["created_by", "created_at", "updated_at"]
 
@@ -190,6 +198,45 @@ class TaskSerializer(serializers.ModelSerializer):
 
     def get_subtasks_done(self, obj):
         return getattr(obj, "subtasks_done", obj.subtasks.filter(is_completed=True).count())
+
+    blocked_by = serializers.PrimaryKeyRelatedField(
+        many=True, queryset=Task.objects.all(), required=False
+    )
+    blocked_by_details = TaskBriefSerializer(source="blocked_by", many=True, read_only=True)
+    is_blocked = serializers.SerializerMethodField()
+
+    def get_is_blocked(self, obj) -> bool:
+        return obj.blocked_by.exclude(status="DONE").exists()
+
+    def validate_blocked_by(self, blockers):
+        if self.instance is None:
+            return blockers
+
+        current_id = self.instance.id
+
+        # 1. Prevent self-blocking
+        for b in blockers:
+            if b.id == current_id:
+                raise serializers.ValidationError("A task cannot be blocked by itself.")
+
+        # 2. DFS cycle check: can we reach current_id starting from any blocker?
+        visited = set()
+        stack = [b.id for b in blockers]
+        while stack:
+            node_id = stack.pop()
+            if node_id == current_id:
+                raise serializers.ValidationError(
+                    "Circular dependency detected: this creates a blocking loop."
+                )
+            if node_id in visited:
+                continue
+            visited.add(node_id)
+            next_ids = Task.objects.filter(id=node_id).values_list(
+                "blocked_by__id", flat=True
+            )
+            stack.extend([nid for nid in next_ids if nid is not None])
+
+        return blockers
 
 
 class TaskDetailSerializer(TaskSerializer):

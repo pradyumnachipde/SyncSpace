@@ -949,3 +949,364 @@ input:focus, select:focus, textarea:focus {
   color: var(--royal);
   font-weight: 600;
 }
+
+/* Blocked Dependency Badge */
+.badge-blocked {
+  background: var(--magenta);
+  color: #ffffff;
+  border: 1px solid var(--royal);
+  font-weight: 700;
+}
+
+/* Command Palette (Ctrl+K) */
+.cmd-hint {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--royal);
+  background: var(--yellow);
+  border: 1px solid var(--royal);
+  padding: 0.3rem 0.55rem;
+  text-align: center;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  z-index: 1000;
+}
+
+.cmd-modal {
+  width: 100%;
+  max-width: 560px;
+  background: var(--surface);
+  border: 2px solid var(--royal);
+  box-shadow: 6px 6px 0 var(--royal);
+}
+
+.cmd-search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1.5px solid var(--royal);
+  background: var(--peach);
+  color: var(--royal);
+}
+
+.cmd-search-row input {
+  border: none;
+  background: transparent;
+  font-size: 0.95rem;
+  flex: 1;
+  outline: none;
+  color: var(--ink);
+}
+
+.cmd-kbd {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.15rem 0.4rem;
+  background: var(--surface);
+  border: 1px solid var(--royal);
+}
+
+.cmd-results {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+.cmd-group {
+  margin-bottom: 0.65rem;
+}
+
+.cmd-group-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0.25rem 0.5rem;
+}
+
+.cmd-item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.55rem 0.65rem;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.88rem;
+}
+
+.cmd-item:hover {
+  background: var(--yellow);
+  border-color: var(--royal);
+  color: var(--royal);
+}
+
+.cmd-item-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cmd-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.cmd-empty {
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+/* ============================================
+   Tactile 3D Feel (Zero-Radius Neobrutalist)
+   ============================================ */
+
+/* Buttons: raised 3D shadow + mechanical press on click */
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  box-shadow: 3px 3px 0 var(--royal);
+}
+
+.btn-primary:hover,
+.btn-secondary:hover,
+.btn-danger:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--royal);
+}
+
+.btn-primary:active,
+.btn-secondary:active,
+.btn-danger:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--royal);
+}
+
+/* Cards & Kanban Columns: subtle 3D elevation */
+.card,
+.stat-card,
+.chat-window {
+  box-shadow: 5px 5px 0 var(--royal);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 var(--royal);
+}
+
+/* Task Cards: lift on hover, snap flat when clicked/dragged */
+.task-card {
+  box-shadow: 3px 3px 0 var(--royal);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.task-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--royal);
+}
+
+.task-card:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--royal);
+}
+
+/* Modals: strong floating 3D depth */
+.modal {
+  box-shadow: 8px 8px 0 var(--royal);
+}
+
+/* Inputs & Selects: subtle crisp depth on focus */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  box-shadow: 3px 3px 0 var(--royal);
+  transform: translate(-1px, -1px);
+  transition: box-shadow 0.1s ease, transform 0.1s ease;
+}
+
+/* Sidebar Active Link & Ctrl+K Hint */
+.nav-links a.active {
+  box-shadow: 3px 3px 0 var(--royal);
+  transform: translate(-1px, -1px);
+}
+
+.cmd-hint {
+  box-shadow: 2px 2px 0 var(--royal);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin {
+  animation: spin 0.7s linear infinite;
+}
+
+/* ============================================
+   Dark Mode (High-Contrast Complementing Palette)
+   ============================================ */
+[data-theme="dark"] {
+  --bg: #0b1120;         /* Deep midnight navy canvas */
+  --surface: #111827;    /* Elevated charcoal-slate cards/modals */
+  --ink: #f8fafc;        /* Crisp off-white text */
+  --muted: #94a3b8;      /* Soft cool gray secondary text */
+  --royal: #4f46e5;      /* Deep indigo (replaces harsh light blue) */
+  --yellow: #d97706;     /* Rich amber-gold (replaces bright yellow) */
+  --magenta: #db2777;    /* Deep rose-magenta */
+  --peach: #1e293b;      /* Cool slate tint for search bars & headers */
+}
+
+/* Smooth theme transition on background/text */
+body,
+.sidebar,
+.card,
+.stat-card,
+.task-card,
+.modal,
+.chat-window {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Primary Buttons & Active Nav: Deep indigo with crisp white text */
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .nav-links a.active {
+  background: var(--royal);
+  color: #ffffff;
+  border-color: #818cf8;
+}
+
+/* Secondary Buttons: Slate surface with readable white text */
+[data-theme="dark"] .btn-secondary {
+  background: #1e293b;
+  color: var(--ink);
+  border-color: #6366f1;
+}
+
+[data-theme="dark"] .btn-secondary:hover {
+  background: #334155;
+}
+
+/* Accent Pills, Hints & Hover States: Rich amber with crisp white text */
+[data-theme="dark"] .cmd-hint,
+[data-theme="dark"] .chat-pending-file,
+[data-theme="dark"] .cmd-item:hover,
+[data-theme="dark"] .chat-file-card:hover {
+  background: var(--yellow);
+  color: #ffffff;
+  border-color: #fbbf24;
+}
+
+/* Inputs & Selects */
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background: #0f172a;
+  color: var(--ink);
+  border-color: #6366f1;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: #64748b;
+}
+
+/* Modals & Command Palette */
+[data-theme="dark"] .modal-backdrop,
+[data-theme="dark"] .cmd-backdrop {
+  background: rgba(2, 6, 23, 0.75);
+}
+
+[data-theme="dark"] .cmd-search-row {
+  background: #1e293b;
+  color: #a5b4fc;
+}
+
+[data-theme="dark"] .cmd-kbd {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-color: #6366f1;
+}
+
+/* Chat File Cards */
+[data-theme="dark"] .chat-file-card {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #6366f1;
+}
+
+/* Theme toggle button styling */
+.theme-toggle-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-bottom: 0.6rem;
+}
+
+/* High-contrast @mention tags in Dark Mode */
+[data-theme="dark"] .mention-tag {
+  background: var(--yellow);
+  color: #ffffff;
+  border-color: #fbbf24;
+  font-weight: 700;
+}
+
+/* Quick Tag overflow fix (gives usernames + role badges room to breathe) */
+.chat-layout {
+  grid-template-columns: 1fr 270px;
+}
+
+.chat-members button {
+  width: 100%;
+  overflow: hidden;
+  gap: 0.5rem;
+}
+
+.chat-members button span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Fix hardcoded light backgrounds on 2nd & 3rd stat cards in Dark Mode */
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .stat-card:nth-child(2),
+[data-theme="dark"] .stat-card:nth-child(3) {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* High-contrast Invite Code in Dark Mode */
+[data-theme="dark"] .invite-code,
+[data-theme="dark"] .code-pill,
+[data-theme="dark"] code {
+  background: var(--yellow);
+  color: #ffffff;
+  border-color: #fbbf24;
+  font-weight: 700;
+}

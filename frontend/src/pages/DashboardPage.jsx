@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { FiArrowRight } from "react-icons/fi";
+import { FiRefreshCw, FiSearch } from "react-icons/fi";
 import {
   ResponsiveContainer,
   BarChart,
@@ -19,6 +18,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -27,7 +27,9 @@ export default function DashboardPage() {
       .then(({ data }) => {
         if (!cancelled) setStats(data);
       })
-      .catch(() => toast.error("Failed to load dashboard stats"))
+      .catch(() => {
+        if (!cancelled) toast.error("Failed to load dashboard stats");
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -35,6 +37,29 @@ export default function DashboardPage() {
       cancelled = true;
     };
   }, []);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      const { data } = await api.get("/dashboard/");
+      setStats(data);
+      toast.success("Dashboard refreshed");
+    } catch {
+      toast.error("Failed to load dashboard stats");
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const openCommandPalette = () => {
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "k",
+        ctrlKey: true,
+        bubbles: true,
+      })
+    );
+  };
 
   if (loading) return <p>Loading dashboard...</p>;
 
@@ -59,11 +84,22 @@ export default function DashboardPage() {
           <p>Overview of your teams, projects, and active issues</p>
         </div>
         <div className="header-actions">
-          <Link to="/chat" className="btn-secondary">Team Chat</Link>
-          <Link to="/teams" className="btn-secondary">Manage Teams</Link>
-          <Link to="/projects" className="btn-primary">
-            View Projects <FiArrowRight />
-          </Link>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={openCommandPalette}
+          >
+            <FiSearch /> Search (Ctrl+K)
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={handleRefresh}
+            disabled={refreshing}
+          >
+            <FiRefreshCw className={refreshing ? "spin" : ""} />{" "}
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
         </div>
       </div>
 
@@ -86,15 +122,24 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="card-grid" style={{ gridTemplateColumns: "1fr 1fr", marginBottom: "1.5rem" }}>
+      <div
+        className="card-grid"
+        style={{ gridTemplateColumns: "1fr 1fr", marginBottom: "1.5rem" }}
+      >
         <div className="card">
           <h3>Issues by Status</h3>
           <div style={{ width: "100%", height: 240 }}>
             <ResponsiveContainer>
-              <BarChart data={statusData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <BarChart
+                data={statusData}
+                margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke="#d8c3a3" />
                 <XAxis dataKey="name" tick={{ fill: "#0f172a", fontSize: 12 }} />
-                <YAxis allowDecimals={false} tick={{ fill: "#0f172a", fontSize: 12 }} />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fill: "#0f172a", fontSize: 12 }}
+                />
                 <Tooltip
                   contentStyle={{
                     borderRadius: 0,
@@ -104,7 +149,12 @@ export default function DashboardPage() {
                 />
                 <Bar dataKey="count" radius={[0, 0, 0, 0]}>
                   {statusData.map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} stroke="#0038a8" strokeWidth={1} />
+                    <Cell
+                      key={entry.name}
+                      fill={entry.color}
+                      stroke="#0038a8"
+                      strokeWidth={1}
+                    />
                   ))}
                 </Bar>
               </BarChart>
@@ -116,10 +166,16 @@ export default function DashboardPage() {
           <h3>Issues by Priority</h3>
           <div style={{ width: "100%", height: 240 }}>
             <ResponsiveContainer>
-              <BarChart data={priorityData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <BarChart
+                data={priorityData}
+                margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke="#d8c3a3" />
                 <XAxis dataKey="name" tick={{ fill: "#0f172a", fontSize: 12 }} />
-                <YAxis allowDecimals={false} tick={{ fill: "#0f172a", fontSize: 12 }} />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fill: "#0f172a", fontSize: 12 }}
+                />
                 <Tooltip
                   contentStyle={{
                     borderRadius: 0,
@@ -129,7 +185,12 @@ export default function DashboardPage() {
                 />
                 <Bar dataKey="count" radius={[0, 0, 0, 0]}>
                   {priorityData.map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} stroke="#0038a8" strokeWidth={1} />
+                    <Cell
+                      key={entry.name}
+                      fill={entry.color}
+                      stroke="#0038a8"
+                      strokeWidth={1}
+                    />
                   ))}
                 </Bar>
               </BarChart>
@@ -144,7 +205,8 @@ export default function DashboardPage() {
           <div className="feed-list">
             {stats.recent_activity.map((item) => (
               <div key={item.id} className="feed-item">
-                <strong>{item.actor?.username || "Someone"}</strong> {item.action_text}
+                <strong>{item.actor?.username || "Someone"}</strong>{" "}
+                {item.action_text}
                 <div className="feed-time">
                   {new Date(item.created_at).toLocaleString()}
                 </div>

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   FiGrid,
@@ -6,12 +7,24 @@ import {
   FiLogOut,
   FiLayers,
   FiMessageSquare,
+  FiMoon,
+  FiSun,
 } from "react-icons/fi";
 import { useAuth } from "../context/useAuth";
+import CommandPalette from "../components/CommandPalette";
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [darkMode, setDarkMode] = useState(
+    () => localStorage.getItem("theme") === "dark"
+  );
+
+  useEffect(() => {
+    const theme = darkMode ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("theme", theme);
+  }, [darkMode]);
 
   const handleLogout = () => {
     logout();
@@ -25,6 +38,8 @@ export default function DashboardLayout() {
           <FiLayers size={22} />
           <span>SyncTrack</span>
         </div>
+
+        <div className="cmd-hint">Press Ctrl + K to jump</div>
 
         <nav className="nav-links">
           <NavLink
@@ -46,12 +61,24 @@ export default function DashboardLayout() {
           >
             <FiFolder /> Projects
           </NavLink>
-          <NavLink to="/chat">
+          <NavLink
+            to="/chat"
+            className={({ isActive }) => (isActive ? "active" : "")}
+          >
             <FiMessageSquare /> Team Chat
           </NavLink>
         </nav>
 
         <div className="sidebar-footer">
+          <button
+            type="button"
+            className="btn-secondary theme-toggle-btn"
+            onClick={() => setDarkMode((prev) => !prev)}
+          >
+            {darkMode ? <FiSun size={15} /> : <FiMoon size={15} />}
+            {darkMode ? "Light Mode" : "Dark Mode"}
+          </button>
+
           <div className="user-pill">
             <div className="avatar">{user?.username?.[0]?.toUpperCase()}</div>
             <div className="user-info">
@@ -68,6 +95,8 @@ export default function DashboardLayout() {
       <main className="main-content">
         <Outlet />
       </main>
+
+      <CommandPalette />
     </div>
   );
 }
