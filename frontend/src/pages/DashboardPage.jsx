@@ -80,8 +80,7 @@ export default function DashboardPage() {
     <div>
       <div className="page-header">
         <div>
-          <h1>Welcome, {user?.first_name || user?.username}</h1>
-          <p>Overview of your teams, projects, and active issues</p>
+          <h1>Welcome, {user?.first_name || user?.username}!</h1>
         </div>
         <div className="header-actions">
           <button

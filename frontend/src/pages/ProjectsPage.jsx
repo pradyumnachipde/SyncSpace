@@ -93,7 +93,6 @@ export default function ProjectsPage() {
       <div className="page-header">
         <div>
           <h1>Projects</h1>
-          <p>Select a project to open its Kanban issue board</p>
         </div>
         <button
           className="btn-primary"

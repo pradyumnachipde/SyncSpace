@@ -96,7 +96,6 @@ export default function TeamsPage() {
       <div className="page-header">
         <div>
           <h1>Teams</h1>
-          <p>Create a workspace or join one with a 6-character invite code</p>
         </div>
         <div className="header-actions">
           <button className="btn-secondary" onClick={() => setShowJoin(true)}>

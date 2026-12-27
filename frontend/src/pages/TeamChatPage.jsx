@@ -130,7 +130,6 @@ export default function TeamChatPage() {
       <div className="page-header">
         <div>
           <h1>Team Chat</h1>
-          <p>Message your squad, share files, and tag teammates using @username</p>
         </div>
         {teams.length > 0 && (
           <select
@@ -159,7 +158,7 @@ export default function TeamChatPage() {
             <div className="chat-messages">
               {messages.length === 0 ? (
                 <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                  No messages yet. Say hello, attach a file, or tag a teammate with @username.
+                  No messages yet.
                 </p>
               ) : (
                 messages.map((msg) => {
@@ -248,7 +247,7 @@ export default function TeamChatPage() {
               </button>
               <input
                 type="text"
-                placeholder="Write a message... (use @username to tag)"
+                placeholder="Message..."
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
               />

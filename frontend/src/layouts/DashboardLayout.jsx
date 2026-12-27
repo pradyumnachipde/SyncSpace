@@ -39,8 +39,6 @@ export default function DashboardLayout() {
           <span>SyncTrack</span>
         </div>
 
-        <div className="cmd-hint">Press Ctrl + K to jump</div>
-
         <nav className="nav-links">
           <NavLink
             to="/"
